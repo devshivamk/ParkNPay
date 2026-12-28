@@ -57,13 +57,13 @@ test('registration, login and role protection', async () => {
   await api('GET', '/bookings', { status: 401 });
 });
 
-test('owner adds parking, admin approves, it becomes searchable', async () => {
+test('owner adds parking and it is immediately searchable', async () => {
   const loc = await api('POST', '/parking', { token: ctx.owner, status: 201, body: { parkingName: 'Test Lot', address: '1 Road', city: 'Pune', pincode: '411001', latitude: 18.52, longitude: 73.85, vehicleTypes: ['four_wheeler'], facilities: ['CCTV'] } });
   ctx.loc = loc._id;
-  assert.equal((await api('GET', '/parking?q=Test')).length, 0);
-  await api('GET', `/parking/${loc._id}`, { status: 404 });
+  assert.equal(loc.approvalStatus, 'approved');
+  assert.equal((await api('GET', '/parking?q=Test')).length, 1);
+  assert.equal((await api('GET', `/parking/${loc._id}`))._id, loc._id);
   await api('POST', '/slots', { token: ctx.owner, status: 201, body: { parkingLocationId: loc._id, prefix: 'A', count: 3, vehicleType: 'four_wheeler' } });
-  await api('PUT', `/admin/parking/${loc._id}/approve`, { token: ctx.admin, body: {} });
   assert.equal((await api('GET', '/parking?q=Test&facilities=CCTV')).length, 1);
   assert.equal((await api('GET', '/parking/nearby?lat=18.52&lng=73.85&radius=5')).length, 1);
   assert.equal((await api('GET', '/parking?city[$ne]=zzz')).length, 1);

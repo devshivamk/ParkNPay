@@ -111,7 +111,6 @@ export default function AppRoutes() {
           <Route index element={pick(admin, 'Dashboard')} />
           <Route path="customers" element={pick(admin, 'People', { role: 'customer', key: 'c' })} />
           <Route path="owners" element={pick(admin, 'People', { role: 'owner', key: 'o' })} />
-          <Route path="approvals" element={pick(admin, 'Parking', { approvals: true })} />
           <Route path="parking" element={pick(admin, 'Parking')} />
           <Route path="bookings" element={pick(gate, 'GateBookings')} />
           <Route path="payments" element={pick(admin, 'Payments')} />

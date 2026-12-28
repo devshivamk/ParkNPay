@@ -53,7 +53,7 @@ export function LocationForm() {
   const submit = async (e) => {
     e.preventDefault();
     const body = Object.fromEntries(Object.keys(blank).map((k) => [k, form[k]]));
-    const saved = await act(() => (isNew ? api.post('/parking', body) : api.put(`/parking/${id}`, body)), isNew ? 'Submitted for approval. Now add photos and documents.' : 'Saved');
+    const saved = await act(() => (isNew ? api.post('/parking', body) : api.put(`/parking/${id}`, body)), isNew ? 'Location added and published. Now add photos and documents.' : 'Saved');
     if (saved && isNew) navigate(`/owner/locations/${saved._id}`, { replace: true });
     else if (saved) existing.reload();
   };
@@ -76,7 +76,7 @@ export function LocationForm() {
           <div><p className="label">Supported vehicle categories</p><div className="flex flex-wrap gap-3 text-sm">{Object.entries(VEHICLE_TYPES).map(([k, v]) => <label key={k} className="flex items-center gap-1"><input type="checkbox" checked={form.vehicleTypes.includes(k)} onChange={() => toggle('vehicleTypes', k)} />{v}</label>)}</div></div>
           <div><p className="label">Facilities</p><div className="grid grid-cols-2 gap-1 text-sm sm:grid-cols-3">{FACILITIES.map((f) => <label key={f} className="flex items-center gap-1"><input type="checkbox" checked={form.facilities.includes(f)} onChange={() => toggle('facilities', f)} />{f}</label>)}</div></div>
         </div>
-        <button type="submit" className="btn-primary xl:col-span-2">{isNew ? 'Submit for approval' : 'Save changes'}</button>
+        <button type="submit" className="btn-primary xl:col-span-2">{isNew ? 'Add location' : 'Save changes'}</button>
       </form>
       {!isNew && existing.data && (
         <div className="mt-4 grid gap-4 md:grid-cols-2">
@@ -87,7 +87,7 @@ export function LocationForm() {
           </div>
           <div className="card space-y-2">
             <h2 className="font-bold">Ownership documents</h2>
-            <p className="text-xs text-slate-500">Ownership or authorisation proof (JPG, PNG or PDF). The admin checks these before approval.</p>
+            <p className="text-xs text-slate-500">Optional ownership or authorisation proof for admin records (JPG, PNG or PDF).</p>
             <input aria-label="Upload documents" type="file" multiple accept="image/*,application/pdf" className="text-sm" onChange={(e) => act(() => uploadFiles(`/parking/${id}/documents`, 'documents', e.target.files), 'Documents uploaded')} />
           </div>
         </div>

@@ -12,7 +12,7 @@ export function Dashboard() {
   return (
     <State loading={loading} error={error}>
       {d && <>
-        <PageHeader heading="Admin Dashboard">{d.pending > 0 && <Link to="/admin/approvals" className="btn-primary">{d.pending} awaiting approval</Link>}</PageHeader>
+        <PageHeader heading="Admin Dashboard" />
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[[Users, d.customers, 'Users', 'bg-blue-100'], [UserCog, d.owners, 'Owners', 'bg-emerald-100'], [CalendarCheck, d.bookings, 'Bookings', 'bg-amber-100'], [IndianRupee, inr(d.revenue), 'Revenue', 'bg-violet-100']].map(([Icon, v, k, bg]) => (
             <div key={k} className={`rounded-xl p-4 ${bg}`}><Icon size={20} className="text-navy" /><b className="mt-2 block text-2xl">{v}</b><span className="text-sm text-slate-600">{k}</span></div>
@@ -74,9 +74,8 @@ export function People({ role }) {
   );
 }
 
-export function Parking({ approvals }) {
-  const [status, setStatus] = useState(approvals ? 'pending' : '');
-  useEffect(() => setStatus(approvals ? 'pending' : ''), [approvals]);
+export function Parking() {
+  const [status, setStatus] = useState('');
   const { data, loading, error, reload } = useFetch(`/admin/parking?status=${status}`, { initial: [] });
   const act = useAction();
   const [edit, setEdit] = useState(null);
@@ -87,10 +86,10 @@ export function Parking({ approvals }) {
   };
   return (
     <>
-      <PageHeader heading={approvals ? 'Parking Approval' : 'Parking Location Management'} />
-      {!approvals && <Tabs options={[['', 'All'], ['approved', 'Approved'], ['pending', 'Pending'], ['rejected', 'Rejected'], ['suspended', 'Suspended']]} value={status} onChange={setStatus} />}
+      <PageHeader heading="Parking Location Management" />
+      <Tabs options={[['', 'All'], ['approved', 'Approved'], ['pending', 'Pending'], ['rejected', 'Rejected'], ['suspended', 'Suspended']]} value={status} onChange={setStatus} />
       <State loading={loading} error={error}>
-        {!data.length && <Empty>{approvals ? 'No registrations waiting.' : 'No locations.'}</Empty>}
+        {!data.length && <Empty>No locations.</Empty>}
         <div className="space-y-3">{data.map((l) => (
           <div key={l._id} className="card flex flex-wrap items-center justify-between gap-3">
             <div className="text-sm">

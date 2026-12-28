@@ -29,8 +29,8 @@ Open http://localhost:5173
 1. Customer: Search Parking → View Details → Book Now → pick a slot → pay.
 2. Attendant: QR Scanner → scan the ticket (or type the booking ID) → Record entry → Record exit.
    Entry opens 30 minutes before the booked time.
-3. Owner: add a location, then add its photos, documents, slots and prices.
-4. Admin: Approvals → approve it. It now appears in search.
+3. Owner: add a location; it appears in customer search immediately. Then add its photos, optional documents, slots and prices.
+4. Admin: manage, reject or suspend locations if needed.
 
 ## Settings (server/.env)
 

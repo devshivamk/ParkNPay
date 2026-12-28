@@ -4,17 +4,17 @@ import { series, earnings } from '../services/reports.js';
 import { notify, sendMail } from '../services/notify.js';
 
 export const dashboard = wrap(async (req, res) => {
-  const [customers, owners, locations, slots, active, completed, cancelled, payments, recentPayments, recentUsers, recentBookings, pending, openComplaints] = await Promise.all([
+  const [customers, owners, locations, slots, active, completed, cancelled, payments, recentPayments, recentUsers, recentBookings, openComplaints] = await Promise.all([
     User.countDocuments({ role: 'customer' }), User.countDocuments({ role: 'owner' }), ParkingLocation.countDocuments(), ParkingSlot.countDocuments(),
     Booking.countDocuments({ bookingStatus: { $in: ['confirmed', 'active', 'payment_due'] } }), Booking.countDocuments({ bookingStatus: 'completed' }),
     Booking.countDocuments({ bookingStatus: 'cancelled' }), Payment.find({ paymentStatus: 'success' }),
     Payment.find({ paymentStatus: 'success' }).sort('-createdAt').limit(6).populate('bookingId', 'bookingId').populate('userId', 'name'),
     User.find({ role: { $ne: 'admin' } }).sort('-createdAt').limit(6),
     Booking.find({ bookingStatus: { $ne: 'pending_payment' } }).sort('-createdAt').limit(6),
-    ParkingLocation.countDocuments({ approvalStatus: 'pending' }), Complaint.countDocuments({ complaintStatus: { $ne: 'resolved' } }),
+    Complaint.countDocuments({ complaintStatus: { $ne: 'resolved' } }),
   ]);
   res.json({
-    customers, owners, locations, slots, active, completed, cancelled, pending, openComplaints,
+    customers, owners, locations, slots, active, completed, cancelled, openComplaints,
     bookings: active + completed + cancelled,
     revenue: money(payments.reduce((s, p) => s + p.amount - p.refundAmount, 0)),
     commission: money(payments.reduce((s, p) => s + p.commission, 0)),

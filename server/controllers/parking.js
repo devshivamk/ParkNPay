@@ -5,7 +5,6 @@ import { availability, occupancyPercent } from '../services/booking.js';
 import { quote, rateFor, isOpen, surge } from '../services/pricing.js';
 import { privateDir } from '../middleware/upload.js';
 import { emitAvailability } from '../services/socket.js';
-import { notify } from '../services/notify.js';
 import { fail, wrap, rx, str } from '../utils/helpers.js';
 import { VEHICLE_TYPES, FACILITIES, HOLDING, BUCKET_MS } from '../utils/constants.js';
 
@@ -109,19 +108,14 @@ const clean = (body) => {
 export const create = wrap(async (req, res) => {
   const data = clean(req.body);
   if (!data.vehicleTypes?.length) fail(400, 'Select at least one vehicle category');
-  const loc = await ParkingLocation.create({ ...data, ownerId: req.user._id, approvalStatus: 'pending' });
-  const admins = await User.find({ role: 'admin' });
-  await Promise.all(admins.map((a) => notify(a._id, 'New parking registration', `${loc.parkingName} is waiting for approval.`, 'approval')));
+  const loc = await ParkingLocation.create({ ...data, ownerId: req.user._id, approvalStatus: 'approved' });
   res.status(201).json(loc);
 });
 
 export const update = wrap(async (req, res) => {
   const loc = await ownedLocation(req);
   const data = clean(req.body);
-  const moved = ['address', 'latitude', 'longitude'].some((k) => k in data && data[k] !== loc[k]);
   loc.set(data);
-  // Moving an approved (or rejected) lot sends it back for verification.
-  if (req.user.role === 'owner' && ((moved && loc.approvalStatus === 'approved') || loc.approvalStatus === 'rejected')) loc.approvalStatus = 'pending';
   await loc.save();
   res.json(loc);
 });
