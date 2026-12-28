@@ -6,7 +6,7 @@ import useFetch from '../../hooks/useFetch.js';
 import useLiveAvailability from '../../hooks/useLiveAvailability.js';
 import { State, Field, Empty, useAction, useToast } from '../../components/ui.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { VEHICLE_TYPES, inr, inputTime, range, ticket } from '../../utils/format.js';
+import { VEHICLE_TYPES, dateTime, inr, inputTime, range, ticket } from '../../utils/format.js';
 
 const slotColors = {
   available: 'border-emerald-300 bg-emerald-50 text-emerald-700',
@@ -39,7 +39,9 @@ export function Book() {
   useLiveAvailability([id], useCallback(() => avail.reload(), [avail.reload]));
   useEffect(() => { setDiscount(0); setSlotId(''); }, [window]);
 
-  const slot = avail.data?.slots.find((s) => s._id === slotId && s.state === 'available');
+  const selectedSlot = avail.data?.slots.find((s) => s._id === slotId);
+  const slot = selectedSlot?.state === 'available' ? selectedSlot : undefined;
+  const hourlyRate = loc.data?.pricing?.rates?.[vehicle?.vehicleType]?.hourly ?? loc.data?.rates?.hourly;
   const total = Math.max((quote.data?.amount || 0) - discount, 0);
 
   const confirm = async () => {
@@ -78,10 +80,32 @@ export function Book() {
               {avail.data && !avail.data.slots.length && <Empty>No slots for this vehicle type here.</Empty>}
               <div className="grid max-h-80 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6 md:grid-cols-8">
                 {avail.data?.slots.map((s) => (
-                  <button type="button" key={s._id} disabled={s.state !== 'available'} onClick={() => setSlotId(s._id)} title={`Floor ${s.floorNumber} • ${slotLabels[s.state] || s.state}`} aria-label={`${s.slotNumber}: ${slotLabels[s.state] || s.state}`}
-                    className={`rounded-lg border py-2 text-xs font-bold ${slotId === s._id ? 'border-brand bg-brand text-white' : slotColors[s.state] || slotColors.disabled}`}>{s.slotNumber}</button>
+                  <button type="button" key={s._id} onClick={() => setSlotId(s._id)} title={`Floor ${s.floorNumber} • ${slotLabels[s.state] || s.state}`} aria-label={`${s.slotNumber}: ${slotLabels[s.state] || s.state}`}
+                    className={`rounded-lg border py-2 text-xs font-bold ${slotColors[s.state] || slotColors.disabled} ${slotId === s._id ? 'ring-2 ring-blue-600 ring-offset-1' : ''}`}>{s.slotNumber}</button>
                 ))}
               </div>
+              {selectedSlot && (
+                <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3" aria-live="polite">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-bold">Slot {selectedSlot.slotNumber}</h3>
+                      <p className="text-sm text-slate-600">Floor {selectedSlot.floorNumber} • {VEHICLE_TYPES[selectedSlot.vehicleType]}</p>
+                    </div>
+                    <span className={`rounded-full px-2 py-1 text-xs font-semibold ${slotColors[selectedSlot.state] || slotColors.disabled}`}>{slotLabels[selectedSlot.state] || selectedSlot.state}</span>
+                  </div>
+                  {['booked', 'occupied'].includes(selectedSlot.state) && (
+                    selectedSlot.busyPeriods?.length
+                      ? <div className="mt-2 text-sm"><b>Booked time:</b>{selectedSlot.busyPeriods.map((period) => <p key={period.entryDateTime} className="text-slate-600">{dateTime(period.entryDateTime)} – {dateTime(period.expectedExitDateTime)}</p>)}</div>
+                      : <p className="mt-2 text-sm text-slate-600">This slot is unavailable during the selected time.</p>
+                  )}
+                  {selectedSlot.state === 'reserved' && <p className="mt-2 text-sm text-slate-600">Reserved by the parking operator during the selected time.</p>}
+                  {selectedSlot.state === 'disabled' && <p className="mt-2 text-sm text-slate-600">This slot is currently disabled.</p>}
+                  {selectedSlot.state === 'available' && <p className="mt-2 text-sm text-emerald-700">Available for your selected time.</p>}
+                  {Number.isFinite(hourlyRate) && <p className="mt-1 text-sm"><b>Current listed rate:</b> {inr(hourlyRate)}/hr</p>}
+                  {selectedSlot.state === 'available' && quote.data && <p className="text-sm"><b>Estimated price for this time:</b> {inr(total)}</p>}
+                  <p className="mt-1 text-xs text-slate-500">Other customers’ names and amounts paid are private; only the booked time and listed rate are shown.</p>
+                </div>
+              )}
             </div>
           </div>
           <aside className="card h-fit space-y-3 !p-5">

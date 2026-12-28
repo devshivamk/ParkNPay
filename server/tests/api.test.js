@@ -76,22 +76,37 @@ test('owner adds parking and it is immediately searchable', async () => {
 test('availability distinguishes booked, occupied and reserved slots', async () => {
   const [reserved, occupied, booked] = ctx.slots;
   const now = new Date();
+  const booking = await M.Booking.create({
+    bookingId: 'TEST-BOOKED-DETAIL',
+    parkingLocationId: ctx.loc,
+    parkingSlotId: booked._id,
+    entryDateTime: new Date(+now - 15 * 60000),
+    expectedExitDateTime: new Date(+now + 45 * 60000),
+    bookingStatus: 'confirmed',
+    customerName: 'Private Customer',
+    finalAmount: 999,
+  });
   await Promise.all([
     M.ParkingSlot.updateOne({ _id: reserved._id }, { slotStatus: 'reserved' }),
     M.ParkingSlot.updateOne({ _id: occupied._id }, { slotStatus: 'occupied' }),
-    M.SlotLock.create({ slotId: booked._id, bucket: Math.floor(+now / 900000), bookingId: new mongoose.Types.ObjectId(), expireAt: new Date(+now + 3600000) }),
+    M.SlotLock.create({ slotId: booked._id, bucket: Math.floor(+now / 900000), bookingId: booking._id, expireAt: booking.expectedExitDateTime }),
   ]);
   try {
     const data = await api('GET', `/parking/${ctx.loc}/availability?from=${encodeURIComponent(now.toISOString())}&to=${encodeURIComponent(new Date(+now + 3600000).toISOString())}`);
     const states = Object.fromEntries(data.slots.map((s) => [s._id, s.state]));
+    const bookedDetails = data.slots.find((s) => s._id === booked._id);
     assert.equal(states[reserved._id], 'reserved');
     assert.equal(states[occupied._id], 'occupied');
     assert.equal(states[booked._id], 'booked');
     assert.equal(data.booked, 1);
+    assert.deepEqual(bookedDetails.busyPeriods, [{ entryDateTime: booking.entryDateTime.toISOString(), expectedExitDateTime: booking.expectedExitDateTime.toISOString() }]);
+    assert.equal('customerName' in bookedDetails, false);
+    assert.equal('finalAmount' in bookedDetails, false);
   } finally {
     await Promise.all([
       M.ParkingSlot.updateMany({ _id: { $in: ctx.slots.map((s) => s._id) } }, { slotStatus: 'available' }),
       M.SlotLock.deleteMany({ slotId: { $in: ctx.slots.map((s) => s._id) } }),
+      M.Booking.deleteOne({ _id: booking._id }),
     ]);
   }
 });

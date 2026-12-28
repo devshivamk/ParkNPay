@@ -30,8 +30,18 @@ export async function availability(location, from, to) {
     slotId: { $in: slots.map((s) => s._id) },
     bucket: { $gte: Math.floor(from / BUCKET_MS), $lt: Math.ceil(to / BUCKET_MS) },
     $or: [{ expireAt: null }, { expireAt: { $gt: new Date() } }],
-  }).distinct('slotId');
-  const booked = new Set(locks.map(String));
+  }).select('slotId bookingId').lean();
+  const booked = new Set(locks.map((lock) => String(lock.slotId)));
+  const bookings = locks.length ? await Booking.find({
+    _id: { $in: locks.map((lock) => lock.bookingId).filter(Boolean) },
+    bookingStatus: { $in: HOLDING },
+  }).select('parkingSlotId entryDateTime expectedExitDateTime').lean() : [];
+  const busyBySlot = new Map();
+  for (const booking of bookings) {
+    const key = String(booking.parkingSlotId);
+    if (!busyBySlot.has(key)) busyBySlot.set(key, []);
+    busyBySlot.get(key).push({ entryDateTime: booking.entryDateTime, expectedExitDateTime: booking.expectedExitDateTime });
+  }
   const isNow = +from <= Date.now() + BUCKET_MS;
   const list = slots.map((s) => {
     let state = 'available';
@@ -39,7 +49,8 @@ export async function availability(location, from, to) {
     else if (s.slotStatus === 'occupied' && isNow) state = 'occupied';
     else if (booked.has(String(s._id))) state = 'booked';
     else if (s.slotStatus === 'reserved') state = 'reserved';
-    return { ...s, state };
+    const busyPeriods = busyBySlot.get(String(s._id));
+    return { ...s, state, ...(busyPeriods?.length && { busyPeriods }) };
   });
   const count = (st) => list.filter((s) => s.state === st).length;
   return { total: list.length, available: count('available'), booked: count('booked'), occupied: count('occupied'), reserved: count('reserved'), disabled: count('disabled'), slots: list };
