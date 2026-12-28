@@ -33,15 +33,16 @@ export function Book() {
 
   const vehicle = vehicles.data.find((v) => v._id === vehicleId) || vehicles.data[0];
   const valid = entry && exit && new Date(exit) > new Date(entry);
-  const window = valid ? `from=${new Date(entry).toISOString()}&to=${new Date(exit).toISOString()}&vehicleType=${vehicle?.vehicleType || ''}` : '';
-  const avail = useFetch(valid && vehicle ? `/parking/${id}/availability?${window}` : null);
-  const quote = useFetch(valid && vehicle ? `/parking/${id}/quote?${window}` : null);
+  const timeWindow = valid ? `from=${new Date(entry).toISOString()}&to=${new Date(exit).toISOString()}` : '';
+  const avail = useFetch(valid ? `/parking/${id}/availability?${timeWindow}` : null);
+  const quote = useFetch(valid && vehicle ? `/parking/${id}/quote?${timeWindow}&vehicleType=${vehicle.vehicleType}` : null);
   useLiveAvailability([id], useCallback(() => avail.reload(), [avail.reload]));
-  useEffect(() => { setDiscount(0); setSlotId(''); }, [window]);
+  useEffect(() => { setDiscount(0); setSlotId(''); }, [timeWindow, vehicle?.vehicleType]);
 
   const selectedSlot = avail.data?.slots.find((s) => s._id === slotId);
-  const slot = selectedSlot?.state === 'available' ? selectedSlot : undefined;
-  const hourlyRate = loc.data?.pricing?.rates?.[vehicle?.vehicleType]?.hourly ?? loc.data?.rates?.hourly;
+  const slotMatchesVehicle = selectedSlot?.vehicleType === vehicle?.vehicleType;
+  const slot = selectedSlot?.state === 'available' && slotMatchesVehicle ? selectedSlot : undefined;
+  const hourlyRate = loc.data?.pricing?.rates?.[selectedSlot?.vehicleType || vehicle?.vehicleType]?.hourly ?? loc.data?.rates?.hourly;
   const total = Math.max((quote.data?.amount || 0) - discount, 0);
 
   const confirm = async () => {
@@ -61,8 +62,8 @@ export function Book() {
           <div className="card space-y-4 !p-5">
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="Vehicle"><select className="input" value={vehicle?._id} onChange={(e) => setVehicleId(e.target.value)}>{vehicles.data.map((v) => <option key={v._id} value={v._id}>{v.vehicleNumber} ({VEHICLE_TYPES[v.vehicleType]})</option>)}</select></Field>
-              <Field label="Entry"><input className="input" type="datetime-local" step={900} value={entry} onChange={(e) => setEntry(e.target.value)} /></Field>
-              <Field label="Expected exit"><input className="input" type="datetime-local" step={900} value={exit} min={entry} onChange={(e) => setExit(e.target.value)} /></Field>
+              <Field label="Entry"><input className="input" type="datetime-local" lang="en-US" step={900} value={entry} onChange={(e) => setEntry(e.target.value)} /></Field>
+              <Field label="Expected exit"><input className="input" type="datetime-local" lang="en-US" step={900} value={exit} min={entry} onChange={(e) => setExit(e.target.value)} /></Field>
             </div>
             {!valid && <p className="text-sm text-red-600">Exit time must be after entry time.</p>}
             {avail.data && !avail.data.open && <p className="text-sm text-red-600">The parking is closed for part of this time.</p>}
@@ -75,14 +76,23 @@ export function Book() {
                   ['Booked / occupied', 'bg-red-500'],
                   ['Selected', 'bg-brand'],
                   ['Disabled', 'bg-slate-400'],
+                  ['Other vehicle type', 'border border-violet-500 bg-white'],
                 ].map(([label, color]) => <span key={label} className="flex items-center gap-1.5"><i className={`h-3 w-3 rounded-sm ${color}`} />{label}</span>)}
               </div>
-              {avail.data && !avail.data.slots.length && <Empty>No slots for this vehicle type here.</Empty>}
+              {avail.data && !avail.data.slots.length && <Empty>No parking slots have been added yet. Ask the owner to add slots.</Empty>}
+              {avail.data?.slots.length > 0 && !avail.data.slots.some((s) => s.vehicleType === vehicle?.vehicleType) && (
+                <p className="mb-2 rounded-lg bg-violet-50 p-2 text-sm text-violet-800">
+                  This location has no {VEHICLE_TYPES[vehicle?.vehicleType]} slots. Other-category slots are shown for inspection but cannot be booked with this vehicle.
+                </p>
+              )}
               <div className="grid max-h-80 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6 md:grid-cols-8">
-                {avail.data?.slots.map((s) => (
+                {avail.data?.slots.map((s) => {
+                  const incompatible = s.vehicleType !== vehicle?.vehicleType;
+                  return (
                   <button type="button" key={s._id} onClick={() => setSlotId(s._id)} title={`Floor ${s.floorNumber} • ${slotLabels[s.state] || s.state}`} aria-label={`${s.slotNumber}: ${slotLabels[s.state] || s.state}`}
-                    className={`rounded-lg border py-2 text-xs font-bold ${slotColors[s.state] || slotColors.disabled} ${slotId === s._id ? 'ring-2 ring-blue-600 ring-offset-1' : ''}`}>{s.slotNumber}</button>
-                ))}
+                    className={`rounded-lg border py-2 text-xs font-bold ${slotColors[s.state] || slotColors.disabled} ${incompatible ? 'outline outline-1 outline-violet-500 outline-offset-1' : ''} ${slotId === s._id ? 'ring-2 ring-blue-600 ring-offset-1' : ''}`}>{s.slotNumber}</button>
+                  );
+                })}
               </div>
               {selectedSlot && (
                 <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3" aria-live="polite">
@@ -100,9 +110,10 @@ export function Book() {
                   )}
                   {selectedSlot.state === 'reserved' && <p className="mt-2 text-sm text-slate-600">Reserved by the parking operator during the selected time.</p>}
                   {selectedSlot.state === 'disabled' && <p className="mt-2 text-sm text-slate-600">This slot is currently disabled.</p>}
-                  {selectedSlot.state === 'available' && <p className="mt-2 text-sm text-emerald-700">Available for your selected time.</p>}
+                  {selectedSlot.state === 'available' && slotMatchesVehicle && <p className="mt-2 text-sm text-emerald-700">Available for your selected time.</p>}
+                  {!slotMatchesVehicle && <p className="mt-2 text-sm text-violet-800">This slot is for {VEHICLE_TYPES[selectedSlot.vehicleType]}, not {VEHICLE_TYPES[vehicle?.vehicleType]}. Ask the owner to add a matching slot.</p>}
                   {Number.isFinite(hourlyRate) && <p className="mt-1 text-sm"><b>Current listed rate:</b> {inr(hourlyRate)}/hr</p>}
-                  {selectedSlot.state === 'available' && quote.data && <p className="text-sm"><b>Estimated price for this time:</b> {inr(total)}</p>}
+                  {selectedSlot.state === 'available' && slotMatchesVehicle && quote.data && <p className="text-sm"><b>Estimated price for this time:</b> {inr(total)}</p>}
                   <p className="mt-1 text-xs text-slate-500">Other customers’ names and amounts paid are private; only the booked time and listed rate are shown.</p>
                 </div>
               )}

@@ -3,7 +3,11 @@ export const FACILITIES = ['CCTV', '24/7', 'Covered', 'Open', 'Security Guards',
 
 export const inr = (n) => `₹${Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 export const date = (d) => (d ? new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—');
-export const time = (d) => (d ? new Date(d).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }) : '—');
+export const time = (d) => (d ? new Date(d).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : '—');
+export const clockTime = (value) => {
+  const match = /^(2[0-3]|[01]\d):([0-5]\d)$/.exec(value || '');
+  return match ? new Date(2000, 0, 1, Number(match[1]), Number(match[2])).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }) : value || '—';
+};
 export const dateTime = (d) => (d ? `${date(d)}, ${time(d)}` : '—');
 export const range = (b) => `${date(b.entryDateTime)} • ${time(b.entryDateTime)} – ${date(b.entryDateTime) === date(b.expectedExitDateTime) ? '' : `${date(b.expectedExitDateTime)}, `}${time(b.expectedExitDateTime)}`;
 export const title = (s) => String(s || '').replace(/_/g, ' ').replace(/^\w/, (c) => c.toUpperCase());

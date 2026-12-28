@@ -67,7 +67,7 @@ export function LocationForm() {
           {input('parkingName', 'Parking name', { required: true })}
           <Field label="Description"><textarea className="input" rows={3} value={form.description || ''} onChange={set('description')} /></Field>
           {input('address', 'Complete address', { required: true })}
-          <div className="grid grid-cols-2 gap-3">{input('area', 'Area')}{input('landmark', 'Landmark')}{input('city', 'City', { required: true })}{input('pincode', 'PIN code', { required: true, pattern: '[0-9]{6}' })}{input('openingTime', 'Opens', { type: 'time' })}{input('closingTime', 'Closes', { type: 'time' })}</div>
+          <div className="grid grid-cols-2 gap-3">{input('area', 'Area')}{input('landmark', 'Landmark')}{input('city', 'City', { required: true })}{input('pincode', 'PIN code', { required: true, pattern: '[0-9]{6}' })}{input('openingTime', 'Opens', { type: 'time', lang: 'en-US' })}{input('closingTime', 'Closes', { type: 'time', lang: 'en-US' })}</div>
         </div>
         <div className="card space-y-3">
           <p className="label">Click the map to set the exact position</p>

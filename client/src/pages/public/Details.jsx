@@ -7,7 +7,7 @@ import useLiveAvailability from '../../hooks/useLiveAvailability.js';
 import MapView, { directionsUrl } from '../../components/MapView.jsx';
 import { State, Stars, useAction, useToast } from '../../components/ui.jsx';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { VEHICLE_TYPES, inr, date } from '../../utils/format.js';
+import { VEHICLE_TYPES, clockTime, inr, date } from '../../utils/format.js';
 
 export default function Details() {
   const { id } = useParams();
@@ -50,7 +50,7 @@ export default function Details() {
                   <h1 className="text-2xl font-bold">{l.parkingName}</h1>
                   <p className="flex items-center gap-2 text-sm text-slate-500"><Stars value={l.rating} /><b className="text-ink">{l.rating || 'New'}</b>({l.reviewCount} reviews)</p>
                   <p className="mt-1 flex items-center gap-1 text-sm"><MapPin size={15} />{l.address}, {l.city} - {l.pincode}</p>
-                  <p className="flex items-center gap-1 text-sm text-slate-500"><Clock size={15} />{l.openingTime === '00:00' && l.closingTime >= '23:59' ? 'Open 24 hours' : `${l.openingTime} – ${l.closingTime}`}</p>
+                  <p className="flex items-center gap-1 text-sm text-slate-500"><Clock size={15} />{l.openingTime === '00:00' && l.closingTime >= '23:59' ? 'Open 24 hours' : `${clockTime(l.openingTime)} – ${clockTime(l.closingTime)}`}</p>
                 </div>
                 <div className="text-right">
                   <span className="text-3xl font-extrabold text-emerald-600">{inr(l.price)}</span><span className="text-sm font-semibold">/hr</span>
