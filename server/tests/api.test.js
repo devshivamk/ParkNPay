@@ -73,6 +73,29 @@ test('owner adds parking and it is immediately searchable', async () => {
   ctx.v2 = (await vehicle(ctx.c2, 'MH12BB2222'))._id;
 });
 
+test('availability distinguishes booked, occupied and reserved slots', async () => {
+  const [reserved, occupied, booked] = ctx.slots;
+  const now = new Date();
+  await Promise.all([
+    M.ParkingSlot.updateOne({ _id: reserved._id }, { slotStatus: 'reserved' }),
+    M.ParkingSlot.updateOne({ _id: occupied._id }, { slotStatus: 'occupied' }),
+    M.SlotLock.create({ slotId: booked._id, bucket: Math.floor(+now / 900000), bookingId: new mongoose.Types.ObjectId(), expireAt: new Date(+now + 3600000) }),
+  ]);
+  try {
+    const data = await api('GET', `/parking/${ctx.loc}/availability?from=${encodeURIComponent(now.toISOString())}&to=${encodeURIComponent(new Date(+now + 3600000).toISOString())}`);
+    const states = Object.fromEntries(data.slots.map((s) => [s._id, s.state]));
+    assert.equal(states[reserved._id], 'reserved');
+    assert.equal(states[occupied._id], 'occupied');
+    assert.equal(states[booked._id], 'booked');
+    assert.equal(data.booked, 1);
+  } finally {
+    await Promise.all([
+      M.ParkingSlot.updateMany({ _id: { $in: ctx.slots.map((s) => s._id) } }, { slotStatus: 'available' }),
+      M.SlotLock.deleteMany({ slotId: { $in: ctx.slots.map((s) => s._id) } }),
+    ]);
+  }
+});
+
 test('concurrent requests for the same slot book it only once', async () => {
   const body = (vehicleId) => ({ parkingSlotId: ctx.slots[0]._id, vehicleId, entryDateTime: later(120), expectedExitDateTime: later(240) });
   const call = (token, v) => fetch(`${base}/bookings`, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: JSON.stringify(body(v)) });

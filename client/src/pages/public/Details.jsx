@@ -63,8 +63,8 @@ export default function Details() {
               </div>
               <div>
                 <h2 className="mb-2 font-bold">Available Slots <span className="text-xs font-normal text-slate-500">live • {l.total} total</span></h2>
-                <div className="grid grid-cols-3 gap-2">
-                  {[[Car, l.available, 'Available', 'text-emerald-600'], [CircleParking, l.occupied, 'Occupied', 'text-blue-600'], [Lock, l.reserved, 'Reserved', 'text-slate-500']].map(([Icon, n, label, tone]) => (
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[[Car, l.available, 'Available', 'text-emerald-600'], [CircleParking, l.booked, 'Booked', 'text-red-600'], [CircleParking, l.occupied, 'Occupied', 'text-red-600'], [Lock, l.reserved, 'Reserved', 'text-amber-600']].map(([Icon, n, label, tone]) => (
                     <div key={label} className="flex items-center justify-center gap-3 rounded-lg border border-slate-200 p-3"><Icon className={tone} /><div><b className="block text-lg leading-none">{n}</b><span className="text-xs text-slate-500">{label}</span></div></div>
                   ))}
                 </div>

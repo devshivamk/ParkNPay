@@ -31,17 +31,18 @@ export async function availability(location, from, to) {
     bucket: { $gte: Math.floor(from / BUCKET_MS), $lt: Math.ceil(to / BUCKET_MS) },
     $or: [{ expireAt: null }, { expireAt: { $gt: new Date() } }],
   }).distinct('slotId');
-  const taken = new Set(locks.map(String));
+  const booked = new Set(locks.map(String));
   const isNow = +from <= Date.now() + BUCKET_MS;
   const list = slots.map((s) => {
     let state = 'available';
     if (s.slotStatus === 'disabled') state = 'disabled';
     else if (s.slotStatus === 'occupied' && isNow) state = 'occupied';
-    else if (s.slotStatus === 'reserved' || taken.has(String(s._id))) state = 'reserved';
+    else if (booked.has(String(s._id))) state = 'booked';
+    else if (s.slotStatus === 'reserved') state = 'reserved';
     return { ...s, state };
   });
   const count = (st) => list.filter((s) => s.state === st).length;
-  return { total: list.length, available: count('available'), occupied: count('occupied'), reserved: count('reserved'), disabled: count('disabled'), slots: list };
+  return { total: list.length, available: count('available'), booked: count('booked'), occupied: count('occupied'), reserved: count('reserved'), disabled: count('disabled'), slots: list };
 }
 
 export async function occupancyPercent(location, from, to) {

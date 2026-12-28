@@ -28,7 +28,7 @@ async function summarise(loc, type) {
   const a = await availability(loc, new Date(now), new Date(now + BUCKET_MS));
   const vt = VEHICLE_TYPES.includes(type) ? type : loc.vehicleTypes.includes('four_wheeler') ? 'four_wheeler' : loc.vehicleTypes[0] || 'four_wheeler';
   const { documents, ...rest } = loc.toObject();
-  return { ...rest, total: a.total, available: a.available, occupied: a.occupied, reserved: a.reserved, rates: rateFor(loc, vt), price: rateFor(loc, vt).hourly };
+  return { ...rest, total: a.total, available: a.available, booked: a.booked, occupied: a.occupied, reserved: a.reserved, rates: rateFor(loc, vt), price: rateFor(loc, vt).hourly };
 }
 
 export const search = wrap(async (req, res) => {

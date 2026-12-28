@@ -8,6 +8,15 @@ import { State, Field, Empty, useAction, useToast } from '../../components/ui.js
 import { useAuth } from '../../context/AuthContext.jsx';
 import { VEHICLE_TYPES, inr, inputTime, range, ticket } from '../../utils/format.js';
 
+const slotColors = {
+  available: 'border-emerald-300 bg-emerald-50 text-emerald-700',
+  reserved: 'border-amber-300 bg-amber-50 text-amber-800',
+  booked: 'border-red-300 bg-red-50 text-red-700',
+  occupied: 'border-red-300 bg-red-50 text-red-700',
+  disabled: 'border-slate-200 bg-slate-100 text-slate-400',
+};
+const slotLabels = { available: 'Available', reserved: 'Reserved', booked: 'Booked', occupied: 'Occupied', disabled: 'Disabled' };
+
 export function Book() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -56,13 +65,21 @@ export function Book() {
             {!valid && <p className="text-sm text-red-600">Exit time must be after entry time.</p>}
             {avail.data && !avail.data.open && <p className="text-sm text-red-600">The parking is closed for part of this time.</p>}
             <div>
-              <h2 className="mb-2 font-bold">Select a slot</h2>
-              <div className="mb-3 flex gap-4 text-xs text-slate-500"><span>🟩 Available</span><span>⬜ Taken</span><span>🟦 Selected</span></div>
+              <h2 className="mb-2 font-bold">Select a slot for this time</h2>
+              <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2 text-xs text-slate-600">
+                {[
+                  ['Available', 'bg-emerald-500'],
+                  ['Reserved', 'bg-amber-400'],
+                  ['Booked / occupied', 'bg-red-500'],
+                  ['Selected', 'bg-brand'],
+                  ['Disabled', 'bg-slate-400'],
+                ].map(([label, color]) => <span key={label} className="flex items-center gap-1.5"><i className={`h-3 w-3 rounded-sm ${color}`} />{label}</span>)}
+              </div>
               {avail.data && !avail.data.slots.length && <Empty>No slots for this vehicle type here.</Empty>}
               <div className="grid max-h-80 grid-cols-4 gap-2 overflow-y-auto sm:grid-cols-6 md:grid-cols-8">
                 {avail.data?.slots.map((s) => (
-                  <button type="button" key={s._id} disabled={s.state !== 'available'} onClick={() => setSlotId(s._id)} title={`Floor ${s.floorNumber} • ${s.state}`}
-                    className={`rounded-lg border py-2 text-xs font-bold ${slotId === s._id ? 'border-brand bg-brand text-white' : s.state === 'available' ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-slate-200 bg-slate-100 text-slate-400'}`}>{s.slotNumber}</button>
+                  <button type="button" key={s._id} disabled={s.state !== 'available'} onClick={() => setSlotId(s._id)} title={`Floor ${s.floorNumber} • ${slotLabels[s.state] || s.state}`} aria-label={`${s.slotNumber}: ${slotLabels[s.state] || s.state}`}
+                    className={`rounded-lg border py-2 text-xs font-bold ${slotId === s._id ? 'border-brand bg-brand text-white' : slotColors[s.state] || slotColors.disabled}`}>{s.slotNumber}</button>
                 ))}
               </div>
             </div>
