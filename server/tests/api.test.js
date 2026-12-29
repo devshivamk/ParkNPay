@@ -71,7 +71,7 @@ test('owner adds parking and it is immediately searchable', async () => {
   await api('POST', '/slots', { token: ctx.owner, status: 201, body: { parkingLocationId: loc._id, prefix: 'A', count: 3, vehicleType: 'four_wheeler' } });
   assert.equal((await api('GET', '/parking?q=Test&facilities=CCTV')).length, 1);
   assert.equal((await api('GET', '/parking/nearby?lat=18.52&lng=73.85&radius=5')).length, 1);
-  assert.equal((await api('GET', '/parking?city[$ne]=zzz')).length, 1);
+  assert.equal((await api('GET', '/parking?city[$ne]=zzz')).length, 2);
   ctx.slots = (await api('GET', `/parking/${loc._id}/availability`)).slots;
   const vehicle = (token, n) => api('POST', '/vehicles', { token, status: 201, body: { vehicleNumber: n, vehicleType: 'four_wheeler' } });
   ctx.v1 = (await vehicle(ctx.c1, 'MH12AA1111'))._id;

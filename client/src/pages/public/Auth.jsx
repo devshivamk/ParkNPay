@@ -23,7 +23,6 @@ export function Login() {
         <button type="submit" className="btn-primary w-full" disabled={isSubmitting}>Login</button>
       </form>
       <div className="mt-4 flex justify-between text-sm text-brand"><Link to="/forgot-password">Forgot password?</Link><Link to="/register">Create account</Link></div>
-      {import.meta.env.DEV && <p className="mt-4 rounded-lg bg-brand-light p-3 text-xs">Demo (after seeding): customer@, owner@, staff@, admin@parknpay.in — password <b>Password@123</b></p>}
     </Shell>
   );
 }
