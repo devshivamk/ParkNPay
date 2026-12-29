@@ -13,6 +13,7 @@ export const User = model('User', new Schema({
   name: { type: String, required: true, trim: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   phone: { type: String, required: true, trim: true },
+  city: { type: String, trim: true, maxlength: 100 },
   password: { type: String, required: true, select: false },
   role: { type: String, enum: ['customer', 'owner', 'admin'], default: 'customer', index: true },
   profileImage: String,

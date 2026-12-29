@@ -55,7 +55,7 @@ export function Profile() {
   const { user, setUser, signIn } = useAuth();
   const act = useAction();
   const toast = useToast();
-  const [form, setForm] = useState({ name: user.name, phone: user.phone });
+  const [form, setForm] = useState({ name: user.name, phone: user.phone, city: user.city || '' });
   const [pw, setPw] = useState({ currentPassword: '', newPassword: '' });
   const [otp, setOtp] = useState({ type: '', value: '' });
   const send = (type) => act(async () => {
@@ -76,6 +76,7 @@ export function Profile() {
           </div>
           <Field label="Name"><input className="input" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></Field>
           <Field label="Mobile"><input className="input" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} required /></Field>
+          {user.role === 'customer' && <Field label="Home city (used to show local parking first)"><input className="input" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} maxLength={100} /></Field>}
           <button type="submit" className="btn-primary">Save</button>
         </form>
         <div className="space-y-4">

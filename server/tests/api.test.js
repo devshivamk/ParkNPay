@@ -61,6 +61,11 @@ test('owner adds parking and it is immediately searchable', async () => {
   const loc = await api('POST', '/parking', { token: ctx.owner, status: 201, body: { parkingName: 'Test Lot', address: '1 Road', city: 'Pune', pincode: '411001', latitude: 18.52, longitude: 73.85, vehicleTypes: ['four_wheeler'], facilities: ['CCTV'] } });
   ctx.loc = loc._id;
   assert.equal(loc.approvalStatus, 'approved');
+  await api('POST', '/parking', { token: ctx.owner, status: 201, body: { parkingName: 'Nanded Lot', address: '2 Road', city: 'Nanded', pincode: '431601', latitude: 19.15, longitude: 77.32, vehicleTypes: ['four_wheeler'] } });
+  assert.deepEqual((await api('GET', '/parking?city=Pune')).map((l) => l.city), ['Pune']);
+  assert.deepEqual((await api('GET', '/parking?city=Nanded')).map((l) => l.city), ['Nanded']);
+  const profile = await api('PUT', '/users/profile', { token: ctx.c1, body: { city: 'Pune' } });
+  assert.equal(profile.city, 'Pune');
   assert.equal((await api('GET', '/parking?q=Test')).length, 1);
   assert.equal((await api('GET', `/parking/${loc._id}`))._id, loc._id);
   await api('POST', '/slots', { token: ctx.owner, status: 201, body: { parkingLocationId: loc._id, prefix: 'A', count: 3, vehicleType: 'four_wheeler' } });

@@ -21,7 +21,7 @@ export const schemas = {
   oid,
   register: z.object({ name: z.string().trim().min(2).max(60), email, phone, password, role: z.enum(['customer', 'owner']).default('customer') }),
   login: z.object({ email, password: z.string().min(1) }),
-  profile: z.object({ name: z.string().trim().min(2).max(60).optional(), phone: phone.optional() }),
+  profile: z.object({ name: z.string().trim().min(2).max(60).optional(), phone: phone.optional(), city: z.string().trim().max(100).optional() }),
   changePassword: z.object({ currentPassword: z.string(), newPassword: password }),
   forgot: z.object({ email }),
   reset: z.object({ email, otp: z.string().length(6), password }),

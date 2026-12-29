@@ -11,15 +11,16 @@ import { FACILITIES, VEHICLE_TYPES, inr } from '../../utils/format.js';
 
 export default function Search({ mapOnly = false }) {
   const [params] = useSearchParams();
-  const [form, setForm] = useState({ q: params.get('q') || '', vehicleType: '', facilities: [], sort: '' });
+  const { user } = useAuth();
+  const [homeCity, setHomeCity] = useState(!params.has('q') && user?.role === 'customer' ? user.city || '' : '');
+  const [form, setForm] = useState({ q: params.get('q') || homeCity, vehicleType: '', facilities: [], sort: '' });
   const [applied, setApplied] = useState(form);
   const [pos, setPos] = useState(null);
   const [more, setMore] = useState(false);
-  const { user } = useAuth();
   const act = useAction();
   const toast = useToast();
 
-  const query = new URLSearchParams(Object.entries({ ...applied, facilities: applied.facilities.join(','), ...(pos && { lat: pos[0], lng: pos[1] }) }).filter(([, v]) => v !== ''));
+  const query = new URLSearchParams(Object.entries({ ...applied, city: homeCity, facilities: applied.facilities.join(','), ...(pos && { lat: pos[0], lng: pos[1] }) }).filter(([, v]) => v !== ''));
   const { data, loading, error, reload } = useFetch(`/parking?${query}`);
   const favs = useFetch(user?.role === 'customer' ? '/users/favourites' : null, { initial: [] });
   const list = data || [];
@@ -30,7 +31,7 @@ export default function Search({ mapOnly = false }) {
   const locate = () => {
     if (!navigator.geolocation) return toast('Location is not supported on this device', 'error');
     return navigator.geolocation.getCurrentPosition(
-      (p) => { setPos([p.coords.latitude, p.coords.longitude]); apply({ ...form, q: '', sort: 'distance' }); },
+      (p) => { setPos([p.coords.latitude, p.coords.longitude]); setHomeCity(''); apply({ ...form, q: '', sort: 'distance' }); },
       () => toast('Allow location access to find parking near you', 'error'),
     );
   };
@@ -38,7 +39,7 @@ export default function Search({ mapOnly = false }) {
   return (
     <div>
       <h1 className="mb-3 text-xl font-bold">{mapOnly ? 'Live Parking Map' : 'Nearby Parking Locations'}</h1>
-      <form className="mb-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setApplied(form); }}>
+      <form className="mb-4 flex flex-wrap gap-2" onSubmit={(e) => { e.preventDefault(); setHomeCity(''); setApplied(form); }}>
         <div className="relative min-w-48 flex-1">
           <MapPin size={16} className="absolute left-3 top-2.5 text-brand" />
           <input aria-label="City, area, landmark or PIN code" className="input !pl-9" placeholder="City, area, landmark or PIN code" value={form.q} onChange={set('q')} />
